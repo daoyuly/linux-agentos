@@ -1,0 +1,18 @@
+third_party/linux-0.11/Image
+third_party/linux-0.11/System.map
+third_party/linux-0.11/**/*.o
+third_party/linux-0.11/tools/system
+third_party/linux-0.11/boot/bootsect
+third_party/linux-0.11/boot/setup
+
+# Local Python and runtime data
+__pycache__/
+*.py[cod]
+host/sessions/
+
+# Local configuration and credentials
+.DS_Store
+.env
+.env.*
+!.env.example
+.credentials.yaml

@@ -1,0 +1,96 @@
+volumes:
+  console:
+
+x-local: &local
+  - ./host:/opt/agentos/host
+  - ./skills:/opt/agentos/skills
+  - ./docker/guest-entrypoint.sh:/entrypoint.sh:ro
+  - ${HOME}/.dsh/.credentials.yaml:/run/agentos/credentials.yaml:ro
+
+services:
+  guest:
+    build:
+      context: .
+      dockerfile: docker/Dockerfile
+      args:
+        BASE_IMAGE: agentos-base:local
+    image: agentos:local
+    ports:
+      - "2202:2202"
+      - "4444:4444"
+    environment:
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_CREDENTIALS_FILE: /run/agentos/credentials.yaml
+    volumes: &guest-volumes
+      - console:/logs
+      - ./host:/opt/agentos/host
+      - ./skills:/opt/agentos/skills
+      - ./docker/guest-entrypoint.sh:/entrypoint.sh:ro
+      - ${HOME}/.dsh/.credentials.yaml:/run/agentos/credentials.yaml:ro
+
+  verify:
+    image: agentos:local
+    depends_on:
+      - guest
+    entrypoint: ["/entrypoint.sh"]
+    command: ["verify"]
+    volumes: &check-volumes
+      - console:/logs
+      - ./host:/opt/agentos/host
+      - ./skills:/opt/agentos/skills
+      - ./docker/guest-entrypoint.sh:/entrypoint.sh:ro
+    environment:
+      GUEST_HOST: guest
+      IMAGE_DIR: /images
+      CONSOLE_LOG: /logs/com1.log
+
+  reason:
+    profiles: ["reason"]
+    image: agentos:local
+    depends_on:
+      - guest
+    entrypoint: ["/entrypoint.sh"]
+    command: ["reason"]
+    volumes: *check-volumes
+    environment:
+      GUEST_HOST: guest
+      IMAGE_DIR: /images
+      CONSOLE_LOG: /logs/com1.log
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+      MODEL_BASE_URL: ${MODEL_BASE_URL:-}
+      MODEL_NAME: ${MODEL_NAME:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}
+
+  agent:
+    image: agentos:local
+    depends_on:
+      - guest
+    entrypoint: ["/entrypoint.sh"]
+    command: ["agent"]
+    volumes: *local
+    environment:
+      GUEST_HOST: guest
+      DEEPSEEK_API_KEY: ${DEEPSEEK_API_KEY:-}
+      DEEPSEEK_MODEL: ${DEEPSEEK_MODEL:-deepseek-flash}
+      DEEPSEEK_BASE_URL: ${DEEPSEEK_BASE_URL:-https://api.deepseek.com}
+      DEEPSEEK_CREDENTIALS_FILE: /run/agentos/credentials.yaml
+
+  mcp:
+    profiles: ["mcp"]
+    image: agentos:local
+    depends_on:
+      - guest
+    entrypoint: ["/entrypoint.sh"]
+    command: ["mcp"]
+    stdin_open: true
+    volumes: *local
+    environment:
+      GUEST_HOST: guest
+      MODEL_API_KEY: ${MODEL_API_KEY:-}
+      MODEL_BASE_URL: ${MODEL_BASE_URL:-}
+      MODEL_NAME: ${MODEL_NAME:-}
+      ANTHROPIC_API_KEY: ${ANTHROPIC_API_KEY:-}
+      ANTHROPIC_MODEL: ${ANTHROPIC_MODEL:-}

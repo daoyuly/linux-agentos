@@ -1,0 +1,16 @@
+Thumbs.db
+*.log
+*.bak
+.DS_Store
+.vscode/ipch
+*.o
+*.a
+tools/system
+boot/setup
+boot/bootsect
+System.map
+Image
+keyboard.s
+bx_enh_dbg.ini
+bochsout.txt
+.gdb_history
